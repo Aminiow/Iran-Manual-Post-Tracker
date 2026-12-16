@@ -1,425 +1,810 @@
-# 📮 Manual-Iran-Post-Tracker
+📮 Iran-Manual-Post-Tracker
 
-Manual-CAPTCHA, self-hosted Iran Post parcel tracking dashboard.
+Multi-user, self-hosted Iran Post parcel tracking dashboard with manual CAPTCHA verification.
 
-Runs comfortably on Termux / Android, a Raspberry Pi, or any small Linux box.
+A Flask-based tracking platform designed for Termux / Android, Raspberry Pi, and small Linux servers.
 
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
-![Termux](https://img.shields.io/badge/Termux-ready-green.svg)
-![CAPTCHA](https://img.shields.io/badge/CAPTCHA-manual-orange.svg)
-![Version](https://img.shields.io/badge/version-1.15.0-blue.svg)
+Version: 1.16.0
 
-> ⚠️ **Disclaimer:** This project is for personal use only. It is not affiliated with, endorsed by, or supported by Iran Post. Use responsibly and respect the target site's terms of service. CAPTCHA solving is intentionally manual (no OCR bypass) — it's the core design, not a limitation.
+"License" (https://img.shields.io/badge/License-MIT-yellow.svg)
+"Python" (https://img.shields.io/badge/python-3.10%2B-blue.svg)
+"Termux" (https://img.shields.io/badge/Termux-ready-green.svg)
+"CAPTCHA" (https://img.shields.io/badge/CAPTCHA-manual-orange.svg)
+"Version" (https://img.shields.io/badge/version-1.16.0-blue.svg)
 
----
-
-## 📖 Table of Contents
-
-- [Why Manual CAPTCHA?](#-why-manual-captcha)
-- [Your Data Stays Local](#-your-data-stays-local)
-- [Features](#-features)
-- [Installation & Quick Start](#-installation--quick-start)
-- [Deployment Shortcuts](#-deployment-shortcuts)
-- [Configuration](#️-configuration)
-- [How Tracking & States Work](#-how-tracking--states-work)
-- [Routes & Endpoints](#-routes--endpoints)
-- [Database Schema](#️-database-schema)
-- [Project Structure](#-project-structure)
-- [Development](#️-development)
-- [Troubleshooting](#-troubleshooting)
-- [Roadmap](#️-roadmap)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Credits](#-credits)
+«⚠️ Disclaimer: This project is for personal use and self-hosted deployments. It is not affiliated with, endorsed by, or supported by Iran Post. Use responsibly and respect the target website's terms of service. CAPTCHA solving is intentionally manual. Automated CAPTCHA bypass is not part of this project.»
 
 ---
 
-## 🤔 Why Manual CAPTCHA?
+📖 Table of Contents
+
+- "Why Manual CAPTCHA?" (#-why-manual-captcha)
+- "What's New in v1.16" (#-whats-new-in-v20)
+- "Your Data Stays Local" (#-your-data-stays-local)
+- "Features" (#-features)
+- "Authentication & Roles" (#-authentication--roles)
+- "Security Model" (#-security-model)
+- "Installation & Quick Start" (#-installation--quick-start)
+- "Deployment" (#-deployment)
+- "Configuration" (#️-configuration)
+- "How Tracking & States Work" (#-how-tracking--states-work)
+- "Routes & Endpoints" (#-routes--endpoints)
+- "API Authentication" (#-api-authentication)
+- "Database Schema" (#️-database-schema)
+- "Migration from v1" (#-migration-from-v1)
+- "Project Structure" (#-project-structure)
+- "Development" (#️-development)
+- "Troubleshooting" (#-troubleshooting)
+- "Roadmap" (#️-roadmap)
+- "Contributing" (#-contributing)
+- "License" (#-license)
+- "Credits" (#-credits)
+
+---
+
+🤔 Why Manual CAPTCHA?
 
 Automated CAPTCHA solving is intentionally out of scope because:
 
-- It violates the target site's terms of service.
-- It avoids putting unnecessary automated load on Iran Post's infrastructure.
-- Manual entry keeps the codebase simple, honest, and easy to self-host without heavy ML dependencies.
-- You only solve a puzzle when one is required — a few seconds of work, once per parcel, once an hour at most.
+- It avoids unnecessary automated load on Iran Post's infrastructure.
+- It keeps the codebase simple and easy to self-host.
+- It avoids heavy machine-learning dependencies.
+- It ensures CAPTCHA verification remains a deliberate user action.
 
-If you need a fully automated solution, this project is not for you. That is by design.
+You only solve a CAPTCHA when one is required.
 
----
-
-## 🔒 Your Data Stays Local
-
-- **Zero telemetry** — no cloud services, no analytics, no third-party tracking.
-- **Local storage** — `tracker.db` (plus solved CAPTCHA images in `captchas/solved/`, courier photos in `couriers/`, and debug dumps in `debug/`) lives locally on your device. Back it up and keep it private.
-- **Minimal network footprint** — the only outbound traffic goes to `tracking.post.ir` (plus the Vazirmatn font CSS from `cdn.jsdelivr.net` in the base HTML template).
+If you need a fully automated CAPTCHA-solving solution, this project is not designed for that purpose.
 
 ---
 
-## ✨ Features
+🆕 What's New in v1.16
 
-| Feature | Description |
-|---|---|
-| Hourly automatic tracking | `BackgroundScheduler` runs `hourly_job` on a cron trigger (`minute=0`, `IRAN_TZ = UTC+03:30`) for every non-paused, non-expired, non-delivered parcel. |
-| Manual CAPTCHA solving | Displays the 4-digit CAPTCHA image in the browser with a live countdown (`CAPTCHA_TIMEOUT`, default `300s`). |
-| Smart pause & state handling | Pauses on delivered, expired, captcha timeout, wrong captcha, tracking failed, or worker exception. `out_for_delivery` shows a courier card without pausing. |
-| Courier details | Captures courier name and downloads the courier photo to `couriers/` when a parcel is delivered or out for delivery. |
-| 6-month expiry badge | Flags delivered parcels whose delivery timestamp is ≥ 6 calendar months old (`is_delivery_expired()`), and recognises 6-month / 1002 expiry responses during tracking. |
-| Delivery popup | Day-grouped event history modal on the dashboard for delivered parcels. |
-| Rich logs & diagnostics | `/logs` provides step filters, text search, counts, recent failures, DB size, uptime, and clickable `[debug/xxx.html]` links. |
-| Post.ir visual style | Responsive RTL UI in Vazirmatn with auto / light / dark theme toggle (`post-tracker-theme` in `localStorage`). |
-| Live progress tracking | Stepper bar and live status polling on both the dashboard and `/parcel/`. |
-| Local database | SQLite with WAL mode, `ON DELETE CASCADE`, and deduplication on `(parcel_id, seq, time_str)`. No external DB or cloud service required. |
-| Debug dumps | HTML dumps of failed scrapes written to `debug/` — last 20 `.html` files retained. |
+Version 1.16 is a major rewrite that transforms the original single-user tracker into a multi-user platform.
+
+Area| Version 1.x| Version 1.16
+Authentication| None| Session login + API keys
+Users| Single implicit user| Multiple registered users
+Roles| None| Owner / Admin / User
+Parcel access| Global| Isolated per user
+API security| Unauthenticated| Bearer token or session
+Logs| Public| Role-restricted
+User management| None| Admin / Owner panel
+Profile management| None| Profile editing
+API keys| None| Individual hashed API keys
+CAPTCHA cleanup| Limited cleanup| Configurable retention
+Debug access| Public| Owner/Admin only
+Username availability| None| Real-time checking
+
+New features
+
+- User registration and login.
+- Secure password hashing using Werkzeug.
+- Real-time username availability checking.
+- Owner, Admin, and User role system.
+- Individual API keys for each account.
+- Full per-user parcel, event, run, and log isolation.
+- Admin panel with user management and statistics.
+- Owner/Admin-only global log viewer.
+- Profile editing and password changes.
+- API key generation and rotation.
+- Automatic cleanup of old solved CAPTCHA images.
+- Restricted debug dump access.
+- Improved login, registration, and account interfaces.
+- Avatar, role badges, and toast notifications.
 
 ---
 
-## 🚀 Installation & Quick Start
+🔒 Your Data Stays Local
 
-### 1. Clone & Set Up Environment
+- No telemetry: No analytics, cloud tracking, or external account service.
+- Local database: User accounts, parcel records, events, and logs are stored in SQLite.
+- Local files: CAPTCHA images, courier photos, and debug dumps are stored on your device.
+- Minimal network footprint: Tracking requests are sent to "tracking.post.ir". The interface may also load the Vazirmatn font CSS from "cdn.jsdelivr.net".
+- Password protection: Passwords are stored as salted password hashes, never as plaintext.
+- API key protection: API keys are stored as SHA-256 hashes. Their plaintext is shown only when generated or rotated.
 
-```bash
-git clone https://github.com/you/Manual-Iran-Post-Tracker.git
-cd Manual-Iran-Post-Tracker
+Keep your database and local storage directories private. User accounts do not encrypt the database or files at rest.
+
+---
+
+✨ Features
+
+Feature| Description
+Multi-user accounts| Username, password, full name, and email or phone contact information.
+Role management| Owner, Admin, and User permissions.
+User isolation| Each user's parcels, events, runs, and logs are scoped to their account.
+API authentication| Bearer API keys or authenticated session cookies.
+Hourly automatic tracking| APScheduler runs "hourly_job" using a cron trigger at "minute=0" in Iran time ("UTC+03:30").
+Manual CAPTCHA solving| Displays the 4-digit CAPTCHA image with a live countdown ("CAPTCHA_TIMEOUT", default "300s").
+Smart pause and state handling| Handles delivery, expiration, CAPTCHA timeout, incorrect CAPTCHA, tracking failures, and worker exceptions.
+Courier details| Captures courier names and downloads courier photos when a parcel is delivered or out for delivery.
+Delivery history| Day-grouped event history modal for delivered parcels.
+Expiry detection| Flags delivered parcels whose delivery timestamp is at least six calendar months old.
+Admin panel| User management, statistics, logs, and debug tools.
+Profile management| Update account information and password.
+API key management| Generate or rotate individual API keys.
+Logs and diagnostics| Filterable log viewer with search, counts, recent failures, database size, and uptime.
+Post.ir visual style| Responsive Persian RTL interface using Vazirmatn.
+Theme support| Automatic, light, and dark themes using "post-tracker-theme" in "localStorage".
+Live progress| Tracking stepper and live status polling on dashboard and parcel detail pages.
+Local database| SQLite with WAL mode, foreign keys, cascading deletion, and duplicate event prevention.
+Debug retention| Keeps a limited number of recent HTML failure dumps.
+CAPTCHA retention| Automatically removes old solved CAPTCHA images based on the configured retention period.
+
+---
+
+🔐 Authentication & Roles
+
+The application requires authentication for dashboard and API access.
+
+Authentication
+
+- Dashboard: Session-based login is required for protected routes.
+- API: Requests can use "Authorization: Bearer <api_key>" or an authenticated session cookie.
+- Registration: The first registered user becomes the "owner". Subsequent users receive the "user" role.
+- Password storage: Werkzeug password hashing with PBKDF2-SHA256 and a unique salt.
+- API keys: Stored as SHA-256 hashes. Plaintext keys are displayed only once when generated or rotated.
+
+Roles and permissions
+
+Capability| Owner| Admin| User
+View own dashboard| ✓| ✓| ✓
+Manage own parcels| ✓| ✓| ✓
+Edit own profile| ✓| ✓| ✓
+Rotate own API key| ✓| ✓| ✓
+View all users| ✓| ✓| —
+View all parcels| ✓| ✓| —
+View global logs| ✓| ✓| —
+Filter logs by user| ✓| ✓| —
+View debug dumps| ✓| ✓| —
+Deactivate users| ✓| ✓| —
+Rotate another user's API key| ✓| ✓| —
+Promote users to Admin| ✓| —| —
+Demote Admin users| ✓| —| —
+Delete users| ✓| —| —
+Manage the entire system| ✓| —| —
+
+The owner has full administrative control. Admins can manage users and inspect system-wide information but cannot change user roles or delete accounts.
+
+Regular users can only manage their own data.
+
+---
+
+🛡️ Security Model
+
+Concern| Protection
+Dashboard access| Session authentication on protected routes.
+API access| Bearer API key or authenticated session.
+Parcel isolation| Every user's parcel access is scoped by "user_id".
+Admin access| Owner/Admin permission checks for administrative operations.
+Password storage| Werkzeug PBKDF2-SHA256 password hashing.
+API key storage| SHA-256 hashes; plaintext shown only once.
+Session cookies| Signed, HttpOnly, SameSite=Lax cookies.
+CAPTCHA retention| Automatic cleanup using "SOLVED_RETENTION_DAYS".
+Debug dumps| Owner/Admin-only access and path traversal protection.
+Debug retention| Limited to the most recent 20 HTML files.
+Network exposure| Defaults to "127.0.0.1".
+Process model| Single-process deployment is documented and required for in-memory tracking state.
+
+«Important: Setting "HOST=0.0.0.0" allows network access but does not disable authentication. Do not expose the application directly to the public internet without additional deployment protections such as HTTPS, firewall restrictions, and secure secret management.»
+
+---
+
+🚀 Installation & Quick Start
+
+1. Clone the repository
+
+git clone https://github.com/Aminiow/Iran-Manual-Post-Tracker.git
+cd Iran-Manual-Post-Tracker
+
+2. Create a virtual environment
 
 python3 -m venv venv
 source venv/bin/activate
+
+On Termux, activate the environment using the same command.
+
+3. Install dependencies
+
 pip install -r requirements.txt
-```
 
-**requirements.txt:**
+requirements.txt:
 
-```txt
 flask>=3.0
+werkzeug>=3.0
 requests>=2.31
 beautifulsoup4>=4.12
 apscheduler>=3.10
-```
 
-### 2. Create a License File
+4. Start the application
 
-```bash
-curl -o LICENSE https://raw.githubusercontent.com/licenses/license-templates/master/templates/mit.txt
-```
-
-### 3. Run the Dashboard
-
-```bash
 python app.py
-```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+Open the dashboard:
 
-> 📌 **Important process note:** The `BackgroundScheduler` only starts inside `bootstrap()` when running `python app.py`. In addition, `STATE_LOCK`, `RUNS`, `ACTIVE`, `CAPTCHA_EVENTS`, and `CAPTCHA_CODES` live in process memory — run as a single-process server (use `use_reloader=False`), not across multiple worker processes.
+"http://127.0.0.1:5000" (http://127.0.0.1:5000)
+
+5. Create your account
+
+1. Open the registration page.
+2. Choose a username and password.
+3. Enter your full name and contact information.
+4. Register your account.
+
+The first registered user automatically becomes the Owner.
+
+Subsequent registrations create regular User accounts.
+
+«⚠️ Important process note: The built-in "BackgroundScheduler" starts through "bootstrap()" when running "python app.py". Tracking state such as "RUNS", "ACTIVE", "CAPTCHA_EVENTS", and "CAPTCHA_CODES" is held in process memory. Run the application as a single process. Do not use multiple worker processes with Gunicorn or similar servers unless the architecture is changed to support shared state and a separate scheduler.»
 
 ---
 
-## 📱 Deployment Shortcuts
+📱 Deployment
 
-### Termux — ~/.bashrc alias
+Termux — Bash alias
 
-Termux sessions restart often; add a shortcut to launch the tracker quickly:
+Add the following alias to "~/.bashrc":
 
-```bash
-# ~/.bashrc
-alias post-tracker='cd ~/post-tracker && source venv/bin/activate && python app.py'
-```
+alias post-tracker='cd ~/Iran-Manual-Post-Tracker && source venv/bin/activate && python app.py'
 
-### Linux — systemd service
+Reload your shell configuration:
 
-To run the tracker as a background service on Linux, create `/etc/systemd/system/post-tracker.service`:
+source ~/.bashrc
 
-```ini
+Start the tracker:
+
+post-tracker
+
+Linux — systemd service
+
+Create:
+
+"/etc/systemd/system/post-tracker.service"
+
 [Unit]
-Description=Manual-Iran-Post-Tracker
+Description=Iran Manual Post Tracker
 After=network-online.target
 
 [Service]
-WorkingDirectory=/opt/post-tracker
+WorkingDirectory=/opt/Iran-Manual-Post-Tracker
 Environment=HOST=127.0.0.1
 Environment=PORT=5000
-ExecStart=/opt/post-tracker/venv/bin/python app.py
+ExecStart=/opt/Iran-Manual-Post-Tracker/venv/bin/python app.py
 Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
-```
 
-Enable and start:
+Enable and start the service:
 
-```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now post-tracker
-```
+
+View logs:
+
+sudo journalctl -u post-tracker -f
 
 ---
 
-## ⚙️ Configuration
+⚙️ Configuration
 
-Configure behavior via environment variables or the config block at the top of `app.py`:
+Configure the application through environment variables or the configuration block at the top of "app.py".
 
-| Variable | Default | Description |
-|---|---|---|
-| `HOST` | `127.0.0.1` | Bind address for Flask |
-| `PORT` | `5000` | Port for Flask |
-| `DB_PATH` | `<script_dir>/tracker.db` | Path to SQLite database file |
-| `CAPTCHA_DIR` | `<script_dir>/captchas` | Temporary CAPTCHA image directory (`captcha_*.png` cleaned on bootstrap) |
-| `SOLVED_DIR` | `<CAPTCHA_DIR>/solved` | Directory where accepted CAPTCHA solutions are moved |
-| `COURIER_DIR` | `<script_dir>/couriers` | Directory for downloaded courier photos |
-| `DEBUG_DIR` | `<script_dir>/debug` | Directory for HTML failure dumps (last 20 `.html` files kept) |
-| `CAPTCHA_TIMEOUT` | `300` | Seconds to wait for manual CAPTCHA entry |
+Variable| Default| Description
+"HOST"| "127.0.0.1"| Flask bind address.
+"PORT"| "5000"| Flask listening port.
+"DB_PATH"| "<script_dir>/tracker.db"| SQLite database location.
+"CAPTCHA_DIR"| "<script_dir>/captchas"| Temporary CAPTCHA image directory.
+"SOLVED_DIR"| "<CAPTCHA_DIR>/solved"| Accepted CAPTCHA image directory.
+"COURIER_DIR"| "<script_dir>/couriers"| Downloaded courier photos.
+"DEBUG_DIR"| "<script_dir>/debug"| HTML failure dump directory.
+"CAPTCHA_TIMEOUT"| "300"| Maximum seconds to wait for manual CAPTCHA entry.
+"SOLVED_RETENTION_DAYS"| "7"| Retention period for solved CAPTCHA images.
 
----
-
-## 🧠 How Tracking & States Work
-
-- **Tracking number validation:** Tracking numbers are validated with `^\d{13,24}$` (13–24 digits). Duplicate numbers return `409 Conflict` (`این مرسوله قبلاً ثبت شده است.`).
-- **Delivered vs. inferred states:** Only `delivered` and `out_for_delivery` are detected from parsed tracking events (`DELIVERED_PATTERNS` and `OUT_FOR_DELIVERY_PATTERNS` on the highest-seq event). Other failure/terminal reasons (expired, captcha timeout, wrong captcha, tracking failed, worker exception) are inferred from emitted steps (`_fail_reason()` / `_terminal_reason()`).
-- **Non-pausing out_for_delivery:** When the newest event matches `OUT_FOR_DELIVERY_PATTERNS` (and is not delivered), `run_tracking()` updates courier info and keeps `paused=0` so hourly checks continue.
-- **CAPTCHA submission:** `POST /api/parcels/<int:pid>/captcha` requires a 4-digit code (`400` otherwise) and an active waiting run (`409` if `pid` is not in `ACTIVE` or no `CAPTCHA_EVENTS[pid]` is waiting).
-- **Database integrity:** SQLite WAL mode, `PRAGMA foreign_keys=ON` (`ON DELETE CASCADE`), `ALTER TABLE` column checks in `init_db()`, event lookup/deduplication on `(parcel_id, seq, time_str)` plus a `UNIQUE(parcel_id, date_str, time_str, description)` constraint on events.
-
-### State Machine
-
-| Terminal step | `paused_reason` stored | Dashboard behavior |
-|---|---|---|
-| `delivered` | `delivered` | Green delivery card + popup + 6-month expiry tag when applicable |
-| `expired` | `expired` | Muted "expired" badge |
-| `captcha_wrong` | `wrong captcha` | Warning badge, Track now re-enabled |
-| `timeout` | `captcha timeout` | Warning badge, Track now re-enabled |
-| `error` | `tracking failed` | Warning badge, Track now re-enabled |
-| `out_for_delivery` (not paused) | — | Blue courier card — hourly checks continue |
+The default bind address is intentionally restricted to localhost.
 
 ---
 
-## 🌐 Routes & Endpoints
+🧠 How Tracking & States Work
 
-### Web Routes
+Tracking number validation
 
-| Route | Method | Description |
-|---|---|---|
-| `/` | GET | Dashboard — parcels list, CAPTCHA prompts, courier/out-for-delivery cards, delivery modal |
-| `/parcel/<int:pid>` | GET | Detail page — live stepper/logs, event history, run history (404 if missing or delivered) |
-| `/parcel/<int:pid>/delete` | POST | Delete a parcel and its events/runs/logs (409 if currently in `ACTIVE`) |
-| `/logs` | GET | Log viewer with step, q, and limit (20–2000) filters, stats, recent failures, dev info |
-| `/captchas/<path:name>` | GET | Serves temporary CAPTCHA PNGs from `CAPTCHA_DIR` |
-| `/couriers/<path:name>` | GET | Serves downloaded courier images from `COURIER_DIR` |
-| `/debug/` | GET | Serves `.html` debug dumps from `DEBUG_DIR` (blocks `/`, `\`, `..` with 404) |
+Tracking numbers are validated using:
 
-### JSON API
+^\d{13,24}$
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/parcels` | List all parcels ordered by `id DESC` |
-| POST | `/api/parcels` | Create a parcel (13–24 digits) and start background tracking |
-| GET | `/api/parcels/<int:pid>` | Get parcel record, events, and up to 30 recent runs |
-| GET | `/api/parcels/<int:pid>/delivery` | Get day-grouped delivery history and courier metadata (409 if not delivered) |
-| DELETE | `/api/parcels/<int:pid>` | Delete a parcel and cascade-delete events/runs/logs (409 if active) |
-| POST | `/api/parcels/<int:pid>/track` | Unpause (if not delivered/expired) and start tracking (409 if delivered, expired, or active) |
-| POST | `/api/parcels/<int:pid>/captcha` | Submit a 4-digit CAPTCHA code for an active waiting run (400 / 409 on invalid/inactive) |
-| GET | `/api/status/<int:pid>` | Get running, done, and steps from `RUNS[pid]` |
-| GET | `/api/active_status` | Get live/terminal summary for all entries currently in `RUNS` |
+Only numbers containing 13–24 digits are accepted.
 
-### Example — Add a Parcel
+Duplicate tracking numbers are rejected with:
 
-```bash
+"409 Conflict"
+
+User-scoped tracking
+
+Each parcel belongs to a user through its "user_id".
+
+- Regular users can access only their own parcels.
+- Admins and Owners can inspect system-wide parcel information.
+- API responses are restricted according to the authenticated user's permissions.
+- Events, runs, and tracking operations are accessed through their associated parcel ownership.
+
+Delivered and inferred states
+
+Only "delivered" and "out_for_delivery" are detected from parsed tracking events using "DELIVERED_PATTERNS" and "OUT_FOR_DELIVERY_PATTERNS".
+
+Other terminal conditions, including expiration, CAPTCHA timeout, incorrect CAPTCHA, tracking failure, and worker exceptions, are inferred from emitted tracking steps.
+
+Out-for-delivery behavior
+
+When the newest tracking event matches "OUT_FOR_DELIVERY_PATTERNS" and is not delivered:
+
+- Courier information is updated.
+- A courier card is displayed.
+- The parcel remains active.
+- Hourly tracking continues.
+
+CAPTCHA submission
+
+"POST /api/parcels/<int:pid>/captcha" requires a four-digit CAPTCHA code.
+
+- "400": Invalid CAPTCHA format.
+- "409": No active tracking run or no waiting CAPTCHA event.
+- Successful submission resumes the waiting tracking operation.
+
+Database integrity
+
+The application uses:
+
+- SQLite WAL mode.
+- Foreign key enforcement.
+- Cascading deletion for related records.
+- Schema checks and migrations through "init_db()".
+- Duplicate event prevention.
+
+---
+
+🔄 State Machine
+
+Terminal step| Stored "paused_reason"| Dashboard behavior
+"delivered"| "delivered"| Delivery card, history popup, and expiry tag when applicable.
+"expired"| "expired"| Muted expired badge.
+"captcha_wrong"| "wrong captcha"| Warning badge; Track now re-enabled.
+"timeout"| "captcha timeout"| Warning badge; Track now re-enabled.
+"error"| "tracking failed"| Warning badge; Track now re-enabled.
+"out_for_delivery"| —| Blue courier card; hourly checks continue.
+
+---
+
+🌐 Routes & Endpoints
+
+Authentication routes
+
+Route| Method| Description
+"/register"| GET / POST| Register a new account. First user becomes Owner.
+"/login"| GET / POST| Authenticate and create a session.
+"/logout"| POST| End the current session.
+"/api/username-available?u=alice"| GET| Check username availability.
+"/account"| GET / POST| Edit profile information and password.
+"/account/api-key"| POST| Generate or rotate the current user's API key.
+
+Admin and Owner routes
+
+Route| Method| Description
+"/admin"| GET| Administrative dashboard and statistics.
+"/admin/users"| GET| Search and view registered users.
+"/admin/users/<int:uid>"| GET / POST| View or edit a user. Owner can manage roles and delete users.
+"/admin/users/<int:uid>/api-key"| POST| Rotate another user's API key.
+"/admin/logs"| GET| Global log viewer with filters.
+"/admin/debug"| GET| List and inspect debug dumps.
+
+Existing web routes
+
+Route| Method| Description
+"/"| GET| User dashboard with their parcels and tracking information.
+"/parcel/<int:pid>"| GET| Parcel detail page with live progress and history.
+"/parcel/<int:pid>/delete"| POST| Delete a parcel and its associated records.
+"/logs"| GET| Legacy route, if enabled; global logs should be restricted to administrators.
+"/captchas/<path:name>"| GET| Serve temporary CAPTCHA images.
+"/couriers/<path:name>"| GET| Serve courier images.
+"/debug/<path:name>"| GET| Serve restricted debug HTML dumps.
+
+JSON API
+
+Method| Endpoint| Description
+GET| "/api/parcels"| List parcels accessible to the authenticated user.
+POST| "/api/parcels"| Create a parcel and start tracking.
+GET| "/api/parcels/<int:pid>"| Get a parcel, events, and recent runs.
+GET| "/api/parcels/<int:pid>/delivery"| Get delivery history and courier metadata.
+DELETE| "/api/parcels/<int:pid>"| Delete a parcel and associated records.
+POST| "/api/parcels/<int:pid>/track"| Resume tracking when permitted.
+POST| "/api/parcels/<int:pid>/captcha"| Submit a CAPTCHA for an active tracking run.
+GET| "/api/status/<int:pid>"| Get tracking progress and current status.
+GET| "/api/active_status"| Get active tracking summaries accessible to the user.
+
+«Route availability and exact response codes should be kept synchronized with the implementation in "app.py".»
+
+---
+
+🔑 API Authentication
+
+API requests support Bearer token authentication.
+
+1. Generate an API key
+
+1. Log in to your account.
+2. Open "/account".
+3. Select the API key generation option.
+4. Copy and securely save the generated key.
+
+Important: The plaintext API key is displayed only once.
+
+If you lose it, generate a new key.
+
+2. Use your API key
+
+curl \
+  -H "Authorization: Bearer ipt_xxx..." \
+  http://127.0.0.1:5000/api/parcels
+
+Example — Add a parcel
+
 curl -X POST http://127.0.0.1:5000/api/parcels \
+  -H "Authorization: Bearer ipt_xxx..." \
   -H "Content-Type: application/json" \
   -d '{"tracking_number":"123456789012345","label":"My Parcel"}'
-```
 
-### Example — Submit a CAPTCHA
+Example — Submit a CAPTCHA
 
-```bash
 curl -X POST http://127.0.0.1:5000/api/parcels/1/captcha \
+  -H "Authorization: Bearer ipt_xxx..." \
   -H "Content-Type: application/json" \
   -d '{"code":"1234"}'
-```
+
+API key security
+
+- Never share your API key.
+- Do not commit API keys to Git.
+- Do not include API keys in screenshots or public logs.
+- Rotate your key immediately if it is exposed.
+- Use HTTPS when accessing the application over an untrusted network.
 
 ---
 
-## 🗄️ Database Schema
+🗄️ Database Schema
 
-The application uses SQLite with WAL mode to support concurrent reads and background writes.
+The application uses SQLite with WAL mode.
 
-### Tables
+Users
 
-```sql
-parcels(
-  id, tracking_number UNIQUE, label, created_at,
-  last_checked, last_success, last_error,
-  paused, paused_reason,
-  delivered, delivered_at,
-  courier_name, courier_img
+users(
+  id INTEGER PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  full_name TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  api_key_hash TEXT UNIQUE,
+  role TEXT NOT NULL DEFAULT 'user',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  last_login TEXT,
+  api_key_created_at TEXT
 )
+
+Parcels
+
+parcels(
+  id,
+  tracking_number UNIQUE,
+  label,
+  created_at,
+  last_checked,
+  last_success,
+  last_error,
+  paused,
+  paused_reason,
+  delivered,
+  delivered_at,
+  courier_name,
+  courier_img,
+  user_id REFERENCES users(id) ON DELETE CASCADE
+)
+
+Events
 
 events(
-  id, parcel_id FK, date_str, time_str, seq,
-  description, location, first_seen,
-  UNIQUE(parcel_id, date_str, time_str, description),
+  id,
+  parcel_id,
+  date_str,
+  time_str,
+  seq,
+  description,
+  location,
+  first_seen,
   FOREIGN KEY(parcel_id) REFERENCES parcels(id) ON DELETE CASCADE
 )
+
+Runs
 
 runs(
-  id, parcel_id FK, started_at, finished_at,
-  success, error, new_events,
+  id,
+  parcel_id,
+  started_at,
+  finished_at,
+  success,
+  error,
+  new_events,
   FOREIGN KEY(parcel_id) REFERENCES parcels(id) ON DELETE CASCADE
 )
 
+Logs
+
 logs(
-  id, parcel_id, timestamp, step, message
+  id,
+  parcel_id,
+  user_id,
+  timestamp,
+  step,
+  message,
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
 )
-```
 
-### Database Features
+Database features
 
-- SQLite WAL mode for improved concurrent read/write behavior.
-- Foreign key relationships between parcels and their associated records.
-- Automatic cascading deletion of events, runs, and logs.
-- Duplicate tracking event prevention on `(parcel_id, seq, time_str)`.
-- Persistent tracking history across application restarts.
+- SQLite WAL mode for concurrent read/write behavior.
+- User-to-parcel ownership relationships.
+- Cascading deletion of related parcel records.
+- Persistent tracking history.
+- Unique username and API key hash constraints.
+- Password hashes instead of plaintext passwords.
+- Duplicate event prevention.
 
 ---
 
-## 📁 Project Structure
+🔄 Migration from v1
 
-```text
-Manual-Iran-Post-Tracker/
-├── app.py               # Single-file app: config, DB, scraper, scheduler, routes, DictLoader templates
-├── tracker.db           # SQLite DB (created on first run; path configurable via DB_PATH)
-├── captchas/
-│   └── solved/          # Accepted CAPTCHA images renamed with <code_used>
-├── couriers/            # Downloaded courier images
-├── debug/               # HTML dumps from failed scrapes (last 20 .html files kept)
+Version 1.16 introduces user accounts and per-user data isolation.
+
+Existing v1 databases may be migrated through "init_db()", which adds the required user-related columns.
+
+However, existing parcels must be assigned to an account.
+
+Migration steps
+
+1. Back up your existing database.
+2. Update the application to v1.16.
+3. Start the application.
+4. Register your first account. It becomes the Owner.
+5. Stop the application.
+6. Assign your existing parcels and logs to the Owner.
+
+Assuming the first Owner has ID "1":
+
+UPDATE parcels
+SET user_id = 1
+WHERE user_id IS NULL;
+
+UPDATE logs
+SET user_id = 1
+WHERE user_id IS NULL;
+
+7. Restart the application.
+
+Important migration warning
+
+Do not assume that adding a "user_id" column automatically assigns existing records to the first registered user. Verify the migration logic and database constraints before using an existing v1 database.
+
+Always keep a backup:
+
+cp tracker.db tracker.db.backup
+
+---
+
+📁 Project Structure
+
+Iran-Manual-Post-Tracker/
+├── app.py
 ├── requirements.txt
+├── README.md
 ├── LICENSE
-└── README.md
-```
+├── .gitignore
+│
+├── tracker.db              # Created automatically
+├── captchas/
+│   └── solved/
+├── couriers/
+└── debug/
 
-The project intentionally keeps its implementation inside a single `app.py` file to simplify deployment on Termux and resource-constrained devices.
+requirements.txt
 
-HTML templates are embedded in Python and loaded through Jinja's `DictLoader`. No separate `templates/` or `static/` directories are required.
+flask>=3.0
+werkzeug>=3.0
+requests>=2.31
+beautifulsoup4>=4.12
+apscheduler>=3.10
+
+.gitignore
+
+tracker.db
+tracker.db-*
+captchas/
+couriers/
+debug/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+The implementation is intentionally maintained in a single "app.py" file to simplify deployment on Termux and resource-constrained devices.
+
+HTML templates are embedded in Python and loaded using Jinja's "DictLoader". Separate "templates/" and "static/" directories are not required.
 
 ---
 
-## 🛠️ Development
+🛠️ Development
 
-Run the application with Flask debugging and automatic reloading:
+Run the application:
 
-```bash
-FLASK_DEBUG=1 python app.py
-```
+python app.py
 
-### Scheduler Notes
+Scheduler notes
 
-- The built-in scheduler starts through the application's main entry point.
-- When running under Gunicorn or another WSGI server, the scheduler is not automatically started. For production deployments, run the scheduler as a separate process or provide an entry point that calls `bootstrap()`.
+- The built-in scheduler starts through "bootstrap()".
+- The scheduler and tracking state are process-local.
+- Multiple application worker processes are not supported by the current architecture.
+- External WSGI runners that skip "bootstrap()" will not automatically start the scheduler.
 
-### Useful Database Commands
+For production deployment, retain the documented single-process model or redesign the scheduler and shared tracking state before introducing multiple workers.
 
-```bash
-# Inspect recent log entries
+Useful database commands
+
+Inspect recent logs:
+
 sqlite3 tracker.db \
   "SELECT timestamp, step, message FROM logs ORDER BY id DESC LIMIT 20;"
 
-# Manually reactivate a paused parcel
+Manually reactivate a parcel:
+
 sqlite3 tracker.db \
   "UPDATE parcels SET paused=0, paused_reason=NULL WHERE id=1;"
 
-# Vacuum the database
+Inspect registered users:
+
+sqlite3 tracker.db \
+  "SELECT id, username, role, active FROM users;"
+
+Vacuum the database:
+
 sqlite3 tracker.db "VACUUM;"
-```
 
 ---
 
-## 🐛 Troubleshooting
+🐛 Troubleshooting
 
-### Hourly Tracking Doesn't Run
+Registration is unavailable
 
-- Make sure you start the app via `python app.py` so `bootstrap()` starts the scheduler.
-- External WSGI runners that skip `bootstrap()` won't start the scheduler.
+- Check whether the application is running.
+- Verify that the database is writable.
+- Check whether the username is already registered.
+- Inspect application logs for database errors.
 
-### CAPTCHA Timed Out
+API returns Unauthorized
 
-- If `CAPTCHA_TIMEOUT` (`300s` by default) expires, the run records timeout and sets `paused=1`, `paused_reason='captcha timeout'`.
-- Trigger tracking again when ready to solve a new CAPTCHA.
+- Verify that the API key is correct.
+- Make sure the "Authorization" header uses the "Bearer" format.
+- Generate a new API key if the previous one was lost or rotated.
+- Confirm that your account is active.
 
-### No Results or Layout Mismatch
+A user cannot access a parcel
 
-- Check `/logs` and open the linked `[debug/...html]` file in `debug/`.
-- Up to 20 most recent `.html` dumps are retained.
-- If the website structure has changed, review `parse_results()` and `build_form()`.
+- Verify that the parcel belongs to the authenticated user.
+- Check its "user_id" in the database.
+- Admins and Owners have broader access according to their permissions.
 
-### CAPTCHA Image Is Blank or Too Small
+Hourly tracking does not run
+
+- Start the application using "python app.py".
+- Ensure "bootstrap()" starts the scheduler.
+- Do not run multiple application processes with independent scheduler instances.
+
+CAPTCHA timed out
+
+- The default "CAPTCHA_TIMEOUT" is "300" seconds.
+- When the timer expires, the run records a timeout and pauses the parcel.
+- Trigger tracking again to request a new CAPTCHA.
+
+No tracking results or layout mismatch
+
+- Check the administrative logs if you have permission.
+- Inspect the retained debug HTML files.
+- If the Iran Post website structure changes, review "parse_results()" and "build_form()".
+
+CAPTCHA image is blank or too small
 
 - Iran Post may temporarily rate-limit requests.
-- Wait ~1 minute, then click Track now to request a fresh CAPTCHA.
-- Responses smaller than 50 bytes are treated as server errors.
+- Wait approximately one minute and request a fresh CAPTCHA.
+- Check the application logs for HTTP or image-processing errors.
 
-### Invalid Tracking Number
+SQLite database locked
 
-- The application expects tracking numbers containing 13–24 digits.
-- Remove spaces, hyphens, and non-numeric characters.
+- Check SQLite's "busy_timeout" configuration.
+- Reduce concurrent database operations.
+- Keep the single-process deployment model.
 
-### SQLite Database Locked
+Application is slow over LAN
 
-- Increase the SQLite `busy_timeout` setting in `db()` or reduce concurrent worker activity.
-- WAL mode should minimize most read/write conflicts.
-
-### Application Is Slow Over LAN
-
-- Iran Post response times vary with network conditions and ISP restrictions.
-- The default request timeout is `REQUEST_TIMEOUT = (12, 25)` (12s connect / 25s read). Increase these values if the tracking website responds slowly.
+- Iran Post response times depend on network conditions and ISP restrictions.
+- Check the configured request timeout.
+- Verify that the host device has a stable network connection.
 
 ---
 
-## 🗺️ Roadmap
+🗺️ Roadmap
 
-- [ ] Optional HTTP Basic Authentication
+- [ ] Optional HTTP Basic Authentication for reverse-proxy deployments
 - [ ] Telegram delivery notifications
 - [ ] ntfy push notifications
 - [ ] Export tracking events to CSV and JSON
 - [ ] Pluggable notification interface
 - [ ] Optional OCR support (opt-in and disabled by default)
 - [ ] Multi-language interface (currently Persian-only)
+- [ ] Automated tests for authentication and authorization
+- [ ] Database backup and restore interface
+- [ ] Account recovery workflow
+- [ ] Improved audit logging for administrative actions
 
 ---
 
-## 🤝 Contributing
+🤝 Contributing
 
-Contributions, bug reports, and pull requests are welcome. Please follow these guidelines:
+Contributions, bug reports, and pull requests are welcome.
 
-1. Keep the implementation inside `app.py` unless a refactoring is genuinely necessary.
-2. Test both light and dark themes.
-3. Test the interface on mobile devices, especially Android and Termux.
-4. Do not introduce CAPTCHA bypass or automated CAPTCHA-solving functionality.
-5. Update the README whenever application behavior changes.
+Please follow these guidelines:
 
----
-
-## 📜 License
-
-This project is licensed under the MIT License. See the `LICENSE` file for details.
-
----
-
-## 🙏 Credits
-
-- Iran Post — tracking data source (`tracking.post.ir`)
-- Vazirmatn — Persian typeface by [@rastikerdar](https://github.com/rastikerdar)
-- [Flask](https://flask.palletsprojects.com/) — web application framework
-- [APScheduler](https://apscheduler.readthedocs.io/) — background scheduling
-- [BeautifulSoup4](https://www.crummy.com/software/BeautifulSoup/) — HTML parsing
-- [Requests](https://requests.readthedocs.io/) — HTTP communication
-
-**Built with ❤️ using Python and Termux.**
+1. Keep the implementation inside "app.py" unless refactoring is genuinely necessary.
+2. Preserve user data isolation.
+3. Do not weaken authentication or role checks.
+4. Test Owner, Admin, and User permissions separately.
+5. Test both light and dark themes.
+6. Test the interface on mobile devices, especially Android and Termux.
+7. Do not introduce CAPTCHA bypass or automated CAPTCHA-solving functionality.
+8. Update the README whenever application behavior changes.
+9. Never commit databases, credentials, API keys, or personal tracking information.
 
 ---
 
-## ⚠️ Final Warning
+📜 License
 
-Manual-Iran-Post-Tracker interacts with a public website and stores parcel tracking numbers locally.
+This project is licensed under the MIT License.
 
-- Tracking information may be sensitive. Keep your database private, avoid exposing the dashboard to the public internet without authentication, and only track parcels you are authorized to access.
-- Iran Post may change its website structure at any time, potentially breaking the scraping functionality. When this happens, inspect the `debug/` directory and update `parse_results()` or `build_form()` as necessary.
+See the ""LICENSE"" (LICENSE) file for details.
+
+---
+
+🙏 Credits
+
+- Iran Post — tracking data source ("tracking.post.ir" (https://tracking.post.ir))
+- Vazirmatn — Persian typeface by "@rastikerdar" (https://github.com/rastikerdar)
+- "Flask" (https://flask.palletsprojects.com/) — web application framework
+- "Werkzeug" (https://werkzeug.palletsprojects.com/) — password hashing and security utilities
+- "APScheduler" (https://apscheduler.readthedocs.io/) — background scheduling
+- "BeautifulSoup4" (https://www.crummy.com/software/BeautifulSoup/) — HTML parsing
+- "Requests" (https://requests.readthedocs.io/) — HTTP communication
+
+Built with ❤️ using Python and Termux.
+
+---
+
+⚠️ Final Warning
+
+Iran-Manual-Post-Tracker interacts with a public website and stores account and parcel information locally.
+
+- Tracking information may be sensitive. Only track parcels you are authorized to access.
+- Keep your database and backup files private.
+- Never share your passwords or API keys.
+- Avoid exposing the dashboard to the public internet without appropriate HTTPS, firewall, and deployment protections.
+- Admin and Owner accounts have access to sensitive system-wide information. Protect their credentials carefully.
+- Iran Post may change its website structure at any time, potentially breaking the scraping functionality.
 - Manual CAPTCHA verification is an intentional design decision, not a limitation.
+
+Thank you for using Iran-Manual-Post-Tracker! 📮
