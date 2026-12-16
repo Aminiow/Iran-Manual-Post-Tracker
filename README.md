@@ -4,8 +4,6 @@
 
 A Flask-based tracking platform designed for **Termux / Android**, **Raspberry Pi**, and **small Linux servers**.
 
-**Version:** `1.16.0`
-
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 ![Termux](https://img.shields.io/badge/Termux-ready-green.svg)
