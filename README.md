@@ -1,4 +1,4 @@
-# 📮 Iran-Manual-Post-Tracker
+# 📮 Flask Iran Manual Post Tracker
 
 **Multi-user, self-hosted Iran Post parcel tracking dashboard with manual CAPTCHA verification.**
 
