@@ -1,0 +1,143 @@
+{% extends "base" %}{% block content %}{% from "m" import cap, sp, badges %}
+{% include "schedule_bar" %}
+<div class="row r48">
+<form class="card fm stick" id="add"><h5>➕ افزودن مرسوله جدید</h5>
+<label>شماره مرسوله (۱۳ تا ۲۴ رقم)<input class="fc ltr" name="tracking_number" pattern="[0-9]{13,24}" required inputmode="numeric" placeholder="12345678901234567890"></label>
+<label>برچسب اختیاری<input class="fc" name="label" maxlength="200" placeholder="مثلاً: سفارش کتاب"></label>
+<button class="btn p w100">📮 افزودن و رهگیری</button></form>
+<div><h5>📦 مرسولات شما <span class="mut">({{parcels|length}})</span></h5>
+{% if parcels %}<div class="grid">{% for p in parcels %}{% include "card" %}{% endfor %}</div>
+{% else %}<div class="card empty"><div class="i">📭</div><p class="mut">هنوز مرسوله‌ای اضافه نشده است. شماره مرسوله را در فرم کنار وارد کنید.</p></div>{% endif %}</div></div>
+<div class="modal" id="dlv" hidden><div class="mc" role="dialog" aria-modal="true"><button class="x" id="dx" aria-label="بستن">✕</button><div id="db"></div></div></div>{% endblock %}
+{% block scripts %}<script>
+const M=$('#dlv');let rc=0;const closeM=()=>{M.hidden=1;rc&&location.reload()};
+$('#dx').onclick=closeM;M.onclick=e=>e.target==M&&closeM();addEventListener('keydown',e=>e.key=='Escape'&&!M.hidden&&closeM());
+const days=ds=>ds.map(d=>`<div class="day"><div class="day-head"><span>📆 ${esc(d.date)}</span><span>${d.events.length} رویداد</span></div>${d.events.map(e=>`<div class="ev"><b class="ev-t">${esc(e.time_str||'—')}</b><div><b>${esc(e.description)}</b>${e.location?`<small>📍 ${esc(e.location)}</small>`:''}</div></div>`).join('')}</div>`).join('')||'<p class="mut">رویدادی ثبت نشده است.</p>';
+async function openP(id,fresh){try{const d=await api(`/api/parcels/${id}/delivery`);rc=fresh;
+$('#db').innerHTML=`<div class="hero ${d.delivered?'ok':''}" style="margin:0">${d.courier_img?`<img class="ph" src="/couriers/${encodeURIComponent(d.courier_img)}" alt="">`:`<div class="ph">${d.delivered?'👤':'📦'}</div>`}<div><div class="ttl">${d.delivered?'✓ مرسوله تحویل گیرنده شده است':'📦 وضعیت مرسوله'}</div>${d.courier_name?`<div class="nm">نامه‌رسان: ${esc(d.courier_name)}</div>`:''}${d.delivered?`<small>تحویل در ${esc((d.delivered_at||'—').slice(0,16).replace('T',' '))}</small>`:''}</div></div><h6 class="mt">📅 تاریخچه رویدادها</h6>${days(d.days)}`;M.hidden=0}
+catch(e){toast(e.message,'err');fresh&&location.reload()}}
+$$('.hero.click').forEach(e=>e.onclick=()=>openP(e.dataset.id));
+$('#add').onsubmit=async e=>{e.preventDefault();try{const j=await api('/api/parcels',{method:'POST',body:new URLSearchParams(new FormData(e.target))});toast('مرسوله اضافه شد، در حال رهگیری...','ok');location.href='/parcel/'+j.parcel_id}catch(x){toast(x.message,'err')}};
+$$('.del').forEach(b=>b.onclick=async()=>{if(!await ask('این مرسوله حذف شود؟'))return;try{await api('/api/parcels/'+b.dataset.id,{method:'DELETE'});toast('حذف شد','ok');location.reload()}catch(e){toast(e.message,'err')}});
+const HANDLED=new Set();
+const REVEALED=new Set();
+function onTrackClick(id){
+  const b=$(`.track[data-id="${id}"]`); if(!b) return;
+  b.disabled=true; b.innerHTML='<span class="spin"></span> در حال اجرا';
+  const box=$('#st'+id); if(box){box.hidden=0;box.className='alert mt';box.textContent='در حال شروع رهگیری...'}
+  post(`/api/parcels/${id}/track`).then(async ()=>{
+    HANDLED.delete(id); REVEALED.delete(id);
+    await refreshCard(id);
+    poll();
+  }).catch(e=>{
+    toast(e.message,'err');
+    b.disabled=false; b.textContent='رهگیری';
+    if(box){box.hidden=0;box.className='alert mt bad';box.textContent=e.message}
+  });
+}
+$$('.track').forEach(b=>b.onclick=()=>onTrackClick(b.dataset.id));
+
+// Rebind click handlers inside a freshly-swapped card.
+function bindCard(root){
+  root.querySelectorAll('.track').forEach(b=>b.onclick=()=>onTrackClick(b.dataset.id));
+  root.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(!await ask('این مرسوله حذف شود؟'))return;try{await api('/api/parcels/'+b.dataset.id,{method:'DELETE'});toast('حذف شد','ok');location.reload()}catch(e){toast(e.message,'err')}});
+  root.querySelectorAll('.hero.click').forEach(e=>e.onclick=()=>openP(e.dataset.id));
+}
+// Fetch the server-rendered card and swap it into the DOM in place.
+async function refreshCard(id){
+  try{
+    const r=await api('/api/parcels/'+id+'/card');
+    if(!r || !r.html) return;
+    const tmp=document.createElement('div'); tmp.innerHTML=r.html.trim();
+    const fresh=tmp.firstElementChild;
+    const old=document.getElementById('p'+id);
+    if(old && fresh){
+      old.replaceWith(fresh);
+      bindCard(fresh);
+    }
+  }catch(e){/* keep old card on error */}
+}
+async function poll(){
+  let all;try{all=await api('/api/active_status')}catch{return}
+  for(const [id,s] of Object.entries(all)){
+    const box=$('#st'+id), cap=$('#cap'+id), b=$(`.track[data-id="${id}"]`);
+    if(!box) continue;
+    if(s.captcha_orig && s.latest_step==='waiting_captcha'){
+      showCap(id,s.captcha_orig,s.captcha_expires);
+      REVEALED.add(id);
+    } else if(s.latest_step==='captcha_wrong'){
+      // wrong code: run 3s countdown, clear input, swap to the rotated captcha
+      const st=(s.steps||[]).filter(x=>x.step==='captcha_wrong').pop();
+      const d=st&&st.data||{};
+      if(!$('#bar'+id)?.dataset?.ran || $('#bar'+id).dataset.ran!==(d.orig||'x')+'_'+(d.attempt||0)){
+        if($('#bar'+id)) $('#bar'+id).dataset.ran=(d.orig||'x')+'_'+(d.attempt||0);
+        wrongCountdown(id, d.orig, s.captcha_expires);
+      }
+    } else if(s.latest_step && s.latest_step!=='submit' && s.latest_step!=='waiting_captcha'){
+      hideCap(id);
+    }
+    if(!s.done){
+      const isErr = ['error','captcha_wrong','timeout','expired','invalid'].includes(s.latest_step);
+      box.hidden=0;
+      box.className='alert mt'+(s.latest_step==='waiting_captcha'?' warn':'')+(isErr?' bad':'');
+      box.textContent=s.latest_msg||'در حال انجام...';
+      stepper(id,s.latest_step);
+      if(b){b.disabled=true; b.innerHTML='<span class="spin"></span> در حال اجرا'}
+      continue;
+    }
+    if(HANDLED.has(id)) continue;
+    HANDLED.add(id);
+    hideCap(id);
+    if(b){b.disabled=false; b.textContent='🔄 رهگیری مجدد'}
+    if(s.terminal==='delivered'||s.terminal==='out_for_delivery'){
+      toast(s.terminal_msg||s.latest_msg||'رهگیری موفق بود','ok');
+      await refreshCard(id);
+      await openP(id,true);
+    } else if(s.terminal){
+      const reason = (s.terminal_msg || s.last_error || s.latest_msg || 'رهگیری ناموفق بود.');
+      const hl = s.terminal==='invalid' ? '❌ شماره مرسوله نامعتبر است'
+               : s.terminal==='expired' ? '⏱ اطلاعات مرسوله منقضی شده'
+               : '⚠️ رهگیری ناموفق';
+      box.hidden=0; box.className='alert mt bad';
+      box.innerHTML = '<b>' + hl + '</b><br>' + esc(reason)
+        + (s.last_error && s.last_error !== reason ? '<br><small class="mut">' + esc(s.last_error) + '</small>' : '');
+      await refreshCard(id);
+    } else {
+      toast('رهگیری انجام شد','ok');
+      await refreshCard(id);
+    }
+  }
+}
+/* ── owner wave ── */
+const OWN_BTN=$('#ownerTrackNow'), OWN_TXT=$('#ownerWaveTxt');
+if(OWN_BTN){
+  OWN_BTN.onclick=async ()=>{
+    if(!await ask('رهگیری فوری همه مرسوله‌ها آغاز شود؟ (زمان‌بندی ساعتی دست‌نخورده می‌ماند)')) return;
+    OWN_BTN.disabled=true; OWN_BTN.innerHTML='<span class="spin"></span> در حال شروع';
+    try{
+      const r=await post('/api/owner/track_now');
+      toast(r.message||'رهگیری فوری آغاز شد','ok');
+      ownerWavePoll();
+    }catch(e){ toast(e.message,'err'); OWN_BTN.disabled=false; OWN_BTN.textContent='🚀 اجرای رهگیری فوری'; }
+  };
+  async function ownerWavePoll(){
+    let s; try{ s=await api('/api/owner/wave_status') }catch{ return; }
+    const left=s.seconds_to_next!=null?Math.floor(s.seconds_to_next/60):null;
+    const leftTxt=left!=null?(left+' دقیقه تا رهگیری ساعتی'):'';
+    if(s.active){
+      OWN_BTN.disabled=true; OWN_BTN.innerHTML='<span class="spin"></span> در حال اجرا';
+      OWN_TXT.textContent=`در حال اجرا: ${s.done}/${s.total}`+(leftTxt?' · '+leftTxt:'');
+      setTimeout(ownerWavePoll,2000);
+    } else {
+      if(s.total>0 && s.done>0){
+        OWN_TXT.textContent=`پایان: ${s.done}/${s.total} `+(s.stop?'(متوقف شد توسط زمان‌بندی ساعتی)':'');
+        toast('رهگیری فوری پایان یافت','ok');
+      }
+      OWN_BTN.disabled=false; OWN_BTN.textContent='🚀 اجرای رهگیری فوری';
+    }
+  }
+}
+let pt=setInterval(poll,1000);
+document.onvisibilitychange=()=>document.hidden?(clearInterval(pt),pt=0):pt||(pt=setInterval(poll,1000),poll());
+poll();
+</script>{% endblock %}

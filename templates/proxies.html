@@ -1,0 +1,7 @@
+{% extends "base" %}{% block content %}<div class="card mb"><h5>ربات و پروکسی</h5>{% if missing %}<div class="alert warn">ابتدا در <a href="/admin/settings">تنظیمات</a> وارد کنید: <span class="ltr">{{missing|join(', ')}}</span></div>{% endif %}
+<p data-live>وضعیت ربات: <b>{{status}}</b></p>{% if error %}<div class="alert bad">{{error}}</div>{% endif %}
+<form method="post" class="fl"><input class="fc ltr" style="flex:1" name="url" placeholder="socks5://user:pass@host:port" required><button class="btn p" name="do" value="add">افزودن</button></form>
+<p class="mut ltr">socks5:// socks4:// http:// mtproto://host:port?secret=… tg://proxy?…</p><form method="post"><button class="btn o" name="do" value="pingall">پینگ همه</button></form></div>
+<div class="card">{% for r in rows %}<form method="post" class="fl mt2"><input type="hidden" name="id" value="{{r.id}}"><input class="fc ltr" style="flex:1" name="url" value="{{r.url}}">
+<button class="btn sm o" name="do" value="edit">ذخیره</button><button class="btn sm o" name="do" value="ping">پینگ</button><button class="btn sm d" name="do" value="remove">حذف</button></form>
+{% endfor %}<div data-live>{% for r in rows %}<p class="ltr">#{{loop.index}} {% if r.ping is none %}untested{% elif r.ping<0 %}<span class="bd d">failed</span>{% else %}<span class="bd s">{{r.ping}} ms</span>{% endif %}{% if r.active %} <span class="bd i">in use</span>{% endif %}</p>{% endfor %}</div></div>{% endblock %}

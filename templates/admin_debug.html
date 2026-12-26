@@ -1,0 +1,6 @@
+{% extends "base" %}{% block content %}
+<div class="fb fw mb"><h5 style="margin:0">🐛 دامپ‌های دیباگ</h5><a class="btn sm o" href="/admin">→ بازگشت</a></div>
+<div class="card"><p class="mut">فایل‌های HTML/باینری ذخیره‌شده از اسکرپ‌های ناموفق (حداکثر {{keep}} فایل). ممکن است حاوی اطلاعات مرسولات باشند.</p>
+{% if files %}<div class="tw"><table><thead><tr><th>Filename</th><th>Size</th><th>Modified</th><th></th></tr></thead><tbody>
+{% for f in files %}<tr><td class="ltr">{{f.name}}</td><td>{{f.size}}</td><td class="ltr mut">{{f.mtime}}</td><td><a class="btn sm o" href="/debug/{{f.name}}" target="_blank">نمایش</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="mut">هیچ فایلی موجود نیست.</p>{% endif %}</div>{% endblock %}

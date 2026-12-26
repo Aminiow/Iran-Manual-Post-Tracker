@@ -1,0 +1,9 @@
+{% extends "base" %}{% block content %}<div class="card mb"><h5>اخطار و مسدودی</h5>
+{% for u in users %}<form method="post" class="fl mt2"><b>{{u.username}}</b><span class="bd i">{{u.role|capitalize}}</span>
+<span class="mut">اخطار: {{u.warns}}{% if u.until %} · مسدود تا {{u.until[:16]}}{% endif %}</span>
+<input type="hidden" name="uid" value="{{u.id}}"><input class="fc" name="reason" placeholder="دلیل" style="max-width:220px">
+<input class="fc" name="days" type="number" value="7" min="1" max="3650" style="max-width:90px">
+<button class="btn w sm" name="do" value="warn">اخطار</button><button class="btn d sm" name="do" value="ban">مسدود</button><button class="btn o sm" name="do" value="unban">رفع</button></form>{% endfor %}</div>
+<div class="card"><h6>IP های مسدود</h6><form method="post" class="fl"><input class="fc ltr" name="ip" placeholder="IP" required style="max-width:220px">
+<button class="btn d sm" name="do" value="ipban">مسدود</button><button class="btn o sm" name="do" value="ipunban">رفع</button></form>
+{% for ip in ips %}<div class="ltr">{{ip}}</div>{% endfor %}</div>{% endblock %}

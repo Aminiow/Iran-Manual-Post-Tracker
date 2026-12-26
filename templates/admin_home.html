@@ -1,0 +1,10 @@
+{% extends "base" %}{% block content %}
+<div class="fb fw mb"><h5 style="margin:0">⚙️ پنل مدیریت</h5><div class="fl"><a class="btn sm o" href="/admin/users">👥 کاربران</a><a class="btn sm o" href="/admin/logs">📋 لاگ‌ها</a><a class="btn sm o" href="/admin/debug">🐛 دیباگ</a></div></div>
+<div class="grid st mb">
+<div class="card stat b"><small>کاربران</small><b>{{stats.users}}</b><small>{{stats.admins}} مدیر</small></div>
+<div class="card stat g"><small>مرسولات</small><b>{{stats.parcels}}</b></div><div class="card stat b"><small>رویدادها</small><b>{{stats.events}}</b></div>
+<div class="card stat r"><small>خطاها</small><b>{{stats.errors}}</b></div><div class="card stat m"><small>حجم دیتابیس</small><b>{{stats.db}}</b></div>
+<div class="card stat m"><small>نسخه</small><b>{{v}}</b><small>uptime: {{stats.uptime}}</small></div></div>
+<div class="card"><h6>📊 خلاصه فعالیت کاربران</h6><div class="tw"><table><thead><tr><th>کاربر</th><th>نقش</th><th>مرسولات</th><th>فعال</th><th>تحویل‌شده</th><th>آخرین ورود</th></tr></thead><tbody>
+{% for u in users %}<tr><td><b>{{u.full_name}}</b> <span class="mut ltr">@{{u.username}}</span></td><td><span class="bd {{RC.get(u.role,'m')}}">{{u.role|capitalize}}</span></td><td>{{u.parcel_count}}</td><td>{{u.active_count}}</td><td>{{u.delivered_count}}</td><td class="ltr mut">{{u.last_login or '—'}}</td></tr>{% endfor %}
+</tbody></table></div></div>{% endblock %}

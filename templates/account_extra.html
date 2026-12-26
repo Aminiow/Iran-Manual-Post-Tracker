@@ -1,0 +1,6 @@
+{% set i = account_info() %}{% if i.new_key %}<div class="alert warn mb">کلید API شما ساخته شد و فقط همین بار نمایش داده می‌شود:<code class="ltr">{{i.new_key}}</code></div>{% endif %}<form method="post" action="/account/time" class="fl mb"><label>اختلاف ساعت با UTC (مثلاً ‎+03:30)<input class="fc ltr" name="offset" value="{{tz[0]}}"></label><label>تقویم<select class="fc" name="cal"><option value="g">میلادی</option><option value="j" {{'selected' if tz[1]=='j'}}>جلالی</option></select></label><button class="btn o">ذخیره</button></form><dl class="kv">
+<dt>ربات سایت</dt><dd>{{'متصل' if i.telegram else 'متصل نیست'}} · <a href="/telegram">مدیریت</a></dd>
+<dt>ربات شخصی</dt><dd>{{'تنظیم شده' if i.own else 'ندارد'}} · <a href="/mybot">مدیریت</a></dd>
+<dt>ایمیل</dt><dd>{% if not i.email %}ثبت نشده{% elif i.verified %}تأیید شده ✓{% else %}تأیید نشده <form method="post" action="/confirm/send"><button class="btn sm o">ارسال لینک تأیید</button></form>{% endif %}</dd>
+<dt>اخطارها</dt><dd>{{i.warns}}</dd>
+{% if i.left %}<dt>زمان باقی‌مانده مهمان</dt><dd>{{i.left}}</dd>{% endif %}</dl><hr>

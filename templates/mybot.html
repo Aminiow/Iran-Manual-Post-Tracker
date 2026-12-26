@@ -1,0 +1,4 @@
+{% extends "base" %}{% block content %}<form method="post" class="card auth fm"><h2>ربات شخصی شما</h2>
+<p class="mut">ابتدا در ربات خود Start بزنید. توکن در پایگاه داده سایت ذخیره می‌شود.</p>{% if msg %}<div class="alert">{{msg}}</div>{% endif %}
+<label>توکن ربات<input class="fc ltr" name="token" type="password"></label><label>شناسه عددی یا ‎@username شما<input class="fc ltr" name="chat"></label>
+<button class="btn p">ذخیره و آزمایش</button><button class="btn d" name="remove" value="1">حذف ربات</button></form>{% endblock %}

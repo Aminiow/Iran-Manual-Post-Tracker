@@ -1,0 +1,15 @@
+{% from "m" import cap, sp, badges %}
+{% set ex = p.paused_reason == 'expired' %}{% set dl = p.delivered or p.paused_reason == 'delivered' %}
+<div class="card" id="p{{p.id}}">
+<div class="fb fw"><div><div class="num">{{p.tracking_number}}</div><div class="fl mt2">{{badges(p,dl,ex)}}</div></div>
+<div class="fl">{% if not dl and not ex %}<button class="btn p sm track" data-id="{{p.id}}">رهگیری</button>{% endif %}
+<a class="btn o sm" href="/parcel/{{p.id}}">جزئیات</a><button class="btn d sm del" data-id="{{p.id}}">حذف</button></div></div>
+{% if dl or p.last_desc %}<div class="hero {{'ok' if dl}} click" data-id="{{p.id}}" title="مشاهده همه رویدادها">
+{% if p.courier_img %}<img class="ph" src="/couriers/{{p.courier_img}}" loading="lazy" alt="">{% else %}<div class="ph">{{'👤' if dl else '📦'}}</div>{% endif %}
+<div><div class="ttl">{% if dl %}✓ مرسوله تحویل گیرنده شده است{% elif p.courier_name %}🛵 مرسوله در دست نامه‌رسان است{% else %}📦 آخرین وضعیت{% endif %}</div>
+{% if p.courier_name %}<div class="nm">{{p.courier_name}}</div>{% endif %}{% if not dl and p.last_desc %}<div class="ds">{{p.last_desc}}</div>{% endif %}
+<small>{% if dl %}تحویل در {{(p.delivered_at or '—')[:16]|replace('T',' ')}}{% else %}{{p.last_date or ''}}{% endif %} · مشاهده همه رویدادها</small></div></div>{% endif %}
+{% if ex %}<div class="alert mut mt2">این مرسوله بیش از ۶ ماه پیش ثبت شده و از سامانه پست قابل رهگیری نیست.</div>
+{% elif p.paused_reason == 'invalid' %}<div class="alert mt bad">❌ شماره مرسوله نامعتبر است یا در سامانه پست یافت نشد.</div>
+{% elif not dl %}{% if p.last_error %}<div class="alert mt bad">⚠️ آخرین خطا: {{p.last_error}}</div>{% endif %}<div class="alert mt" id="st{{p.id}}" hidden></div>{{sp(p.id)}}{{cap(p.id)}}{% endif %}
+</div>

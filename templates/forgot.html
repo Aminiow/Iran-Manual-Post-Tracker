@@ -1,0 +1,2 @@
+{% extends "base" %}{% block content %}<form method="post" class="card auth fm"><h2>بازیابی رمز</h2>{% if info %}<div class="alert ok">{{info}}</div>{% endif %}
+<label>نام کاربری<input class="fc ltr" name="username" required></label><label>ایمیل حساب<input class="fc ltr" name="contact" type="email" required></label><button class="btn p">ارسال لینک</button></form>{% endblock %}

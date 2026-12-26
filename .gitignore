@@ -1,106 +1,17 @@
-# ─────────────────────────────────────────────────────────────
-#  Iran-Manual-Post-Tracker — .gitignore
-# ─────────────────────────────────────────────────────────────
-
-# ── Python bytecode / build artifacts ────────────────────────
 __pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.installed.cfg
-*.egg
-build/
-dist/
-develop-eggs/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-MANIFEST
-
-# ── Virtual environments ─────────────────────────────────────
-.venv/
-venv/
-env/
-ENV/
-env.bak/
-venv.bak/
-
-# ── Environment / secrets ────────────────────────────────────
+*.pyc
 .env
-.env.*
-!.env.example
-.envrc
-
-# ── Test / coverage / tooling caches ─────────────────────────
-.pytest_cache/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-htmlcov/
-coverage.xml
-*.cover
-.hypothesis/
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.pyre/
-.pytype/
-.ruff_cache/
-
-# ── Logs ─────────────────────────────────────────────────────
-*.log
-pip-log.txt
-pip-delete-this-directory.txt
-
-# ── Editor / OS noise ────────────────────────────────────────
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
-Thumbs.db
-
-# ── Flask / runtime ──────────────────────────────────────────
-instance/
-
-# ── Project runtime data ─────────────────────────────────────
-# SQLite database (contains user accounts, password hashes,
-# API-key hashes, and every tracked parcel — never commit this)
-tracker.db
-tracker.db-*
-*.db-journal
-*.db-shm
-*.db-wal
-
-# Captchas fetched from Iran Post (SVG / PNG / JPG) + solved copies
+*.db
+*.db-*
+*.session*
 captchas/
-
-# Courier photos scraped from the site
 couriers/
-
-# Debug HTML / BIN dumps from failed scrapes
 debug/
+secret.key
+.data_location
+*.plain-backup
+*.before-move
+logs/
 
-# Backup files created by fix_v*.sh and ad-hoc edits
-*.bak
-*.bak.*
-*.orig
-*.rej
-
-# Working / scratch files
-*.working
-*.working.*
-tempCodeRunnerFile.py
-
-# ── Streamlit (if ever used) ─────────────────────────────────
-.streamlit/
+# packaged archives (not source)
+*.zip

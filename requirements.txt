@@ -1,4 +1,11 @@
-Flask>=3.0
-requests>=2.31
-beautifulsoup4>=4.12
-APScheduler>=3.10
+flask
+requests
+requests[socks]
+beautifulsoup4
+apscheduler
+telethon
+cryptography
+sqlcipher3
+flask-sock
+jdatetime
+python-socks[asyncio]

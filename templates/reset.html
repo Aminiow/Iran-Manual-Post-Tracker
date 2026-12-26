@@ -1,0 +1,2 @@
+{% extends "base" %}{% block content %}<div class="card auth"><h2>رمز جدید</h2>{% if error %}<div class="alert bad">{{error}}</div>{% endif %}
+{% if done %}<div class="alert ok">رمز تغییر کرد. <a href="/login">ورود</a></div>{% elif valid %}<form method="post" class="fm"><label>رمز جدید<input class="fc" type="password" name="password" minlength="8" required></label><label>تکرار<input class="fc" type="password" name="password2" required></label><button class="btn p">ذخیره</button></form>{% endif %}</div>{% endblock %}

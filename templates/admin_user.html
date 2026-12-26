@@ -1,0 +1,14 @@
+{% extends "base" %}{% block content %}{% from "m" import field %}
+<div class="fb fw mb"><h5 style="margin:0">👤 مدیریت کاربر: {{target.username}}</h5><a class="btn sm o" href="/admin/users">→ بازگشت</a></div>
+{% if saved %}<div class="alert ok mb">ذخیره شد.</div>{% endif %}
+<div class="row r84"><form method="post" class="card fm">{{field('نام و نام خانوادگی','full_name',target.full_name,'','text','required maxlength=100')}}
+{{field('ایمیل یا تلفن','contact',target.contact,'ltr','text','required maxlength=120')}}
+<label>نقش<select class="fc" name="role" {{'disabled' if user.role!='owner'}}>{% for r in ('user','admin','owner') %}<option value="{{r}}" {{'selected' if target.role==r}}>{{r|capitalize}}</option>{% endfor %}</select></label>
+{% if user.role!='owner' %}<small>فقط مالک می‌تواند نقش‌ها را تغییر دهد.</small>{% endif %}
+<label>وضعیت<select class="fc" name="active"><option value="1" {{'selected' if target.active}}>فعال</option><option value="0" {{'selected' if not target.active}}>غیرفعال</option></select></label>
+<button class="btn p">ذخیره</button></form>
+<div><div class="card"><h6>🔑 کلید API</h6><p class="mut">می‌توانید کلید کاربر را باطل و کلید جدید بسازید.</p>
+<form method="post" action="/admin/users/{{target.id}}/api-key" data-confirm="کلید فعلی باطل شود؟"><button class="btn w w100">🔄 تولید کلید جدید</button></form>
+{% if new_api_key %}<div class="alert mt" style="word-break:break-all"><b>کلید جدید (فقط یک بار):</b><code class="ltr" style="display:block;margin-top:6px;padding:8px">{{new_api_key}}</code></div>{% endif %}</div>
+{% if user.role=='owner' and target.id!=user.id %}<div class="card mt"><h6>🗑 حذف کاربر</h6><p class="mut">حذف کاربر تمام مرسولات، رویدادها و لاگ‌های او را نیز حذف می‌کند.</p>
+<form method="post" action="/admin/users/{{target.id}}/delete" data-confirm="این کاربر و تمام داده‌هایش حذف شود؟"><button class="btn d w100">حذف کامل</button></form></div>{% endif %}</div></div>{% endblock %}

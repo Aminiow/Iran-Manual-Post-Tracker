@@ -1,0 +1,13 @@
+{% extends "base" %}{% block content %}
+<div class="card auth"><h2>👤 مدیریت حساب</h2>{% if saved %}<div class="alert ok mb">تغییرات ذخیره شد.</div>{% endif %}{% if error %}<div class="alert bad mb">{{error}}</div>{% endif %}
+<dl class="kv"><dt>نقش</dt><dd>{{a.role|capitalize}}</dd><dt>تاریخ عضویت</dt><dd class="ltr">{{a.created_at[:16]}}</dd><dt>آخرین ورود</dt><dd class="ltr">{{(a.last_login or '—')[:16]}}</dd><dt>مرسولات</dt><dd>{{count}}</dd><dt>کلید API</dt><dd>{{'ساخته شده' if a.api_key_hash else 'ندارد'}}</dd></dl><hr>
+{% include "account_extra" %}
+<div class="alert warn mb">نام کاربری، ایمیل و تلفن برای ورود استفاده می‌شوند. اگر تغییرشان دهید، مقدار جدید را حتماً به خاطر بسپارید.</div>
+<form method="post" class="fm">
+{% for n,l,v in [('username','نام کاربری',a.username),('full_name','نام',a.full_name),('email','ایمیل',a.email),('phone','تلفن',a.phone)] %}<label>{{l}}<input class="fc" name="{{n}}" value="{{v or ''}}"></label>{% endfor %}
+<label>رمز جدید (اختیاری)<input class="fc" type="password" name="new_password" minlength="8" autocomplete="new-password"></label>
+<label>تکرار رمز جدید<input class="fc" type="password" name="new_password2" autocomplete="new-password"></label>
+<label>رمز فعلی (برای تغییر اطلاعات ورود)<input class="fc" type="password" name="current_password" autocomplete="current-password"></label>
+<button class="btn p">ذخیره تغییرات</button></form><hr>
+<form method="post" action="/account/api-key" data-confirm="کلید قبلی باطل شود؟"><button class="btn w w100">تولید کلید API جدید</button></form>
+{% if new_api_key %}<div class="alert mt"><code class="ltr">{{new_api_key}}</code></div>{% endif %}</div>{% endblock %}

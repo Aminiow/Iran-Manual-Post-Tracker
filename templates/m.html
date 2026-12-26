@@ -1,0 +1,13 @@
+{% macro cap(i) %}<div class="cap" id="cap{{i}}" hidden><div class="fb"><b>کد امنیتی را وارد کنید</b><span class="tm" id="tm{{i}}"></span></div>
+<img id="img{{i}}" alt="کد امنیتی" width="112" height="48"><div class="cr"><input id="code{{i}}" class="fc" inputmode="numeric" maxlength="4" placeholder="----"><button class="btn s" onclick="sendCode({{i}},this)">تأیید</button></div>
+<div class="wbar" id="bar{{i}}" hidden><i style="width:100%"></i></div></div>{% endmacro %}
+{% macro sp(i) %}<div class="sp" id="sp{{i}}" hidden><i data-s="loading"></i><i data-s="waiting_captcha"></i><i data-s="submit"></i><i data-s="end"></i></div>{% endmacro %}
+{% macro badges(p, dl, ex) %}{% if p.label %}<span class="bd i">{{p.label}}</span>{% endif %}
+{% if dl %}<span class="bd k">✓ تحویل شد</span>{% if p.delivered_expired %}<span class="bd m">⏱ منقضی (بیش از ۶ ماه)</span>{% endif %}
+{% elif ex %}<span class="bd m">⏱ منقضی</span>
+{% elif p.paused_reason == 'invalid' %}<span class="bd d" title="{{p.paused_reason}}">❌ نامعتبر</span>
+{% elif p.paused %}<span class="bd w" title="{{p.paused_reason}}">⏸ متوقف</span>{% else %}<span class="bd s">فعال</span>{% endif %}{% endmacro %}
+{% macro field(label, name, val='', cls='', type='text', extra='') %}<label>{{label}}<input class="fc {{cls}}" name="{{name}}" type="{{type}}" value="{{val}}" {{extra|safe}}></label>{% endmacro %}
+{% macro days_list(days) %}{% for d in days %}<div class="day"><div class="day-head"><span>📆 {{d.date}}</span><span>{{d.events|length}} رویداد</span></div>
+{% for e in d.events %}<div class="ev"><b class="ev-t">{{e.time_str or '—'}}</b><div><b>{{e.description}}</b>{% if e.location %}<small>📍 {{e.location}}</small>{% endif %}</div></div>{% endfor %}</div>
+{% else %}<p class="mut">رویدادی ثبت نشده است.</p>{% endfor %}{% endmacro %}

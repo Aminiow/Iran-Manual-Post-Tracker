@@ -1,0 +1,10 @@
+{% extends "base" %}{% block content %}
+<div class="fb fw mb"><h5 style="margin:0">📋 لاگ‌های سیستم</h5><a class="btn sm o" href="/admin">→ بازگشت</a></div>
+<form class="card fl mb" style="padding:14px"><input class="fc" style="flex:1;min-width:180px;margin:0;width:auto" name="q" value="{{q}}" placeholder="جستجو...">
+<select class="fc" style="width:auto;margin:0" name="user_id"><option value="">همه کاربران</option>{% for u in users %}<option value="{{u.id}}" {{'selected' if uf==u.id|string}}>{{u.full_name}} ({{u.username}})</option>{% endfor %}</select>
+<select class="fc" style="width:auto;margin:0" name="step"><option value="">همه مراحل</option>{% for s,n in step_counts %}<option value="{{s}}" {{'selected' if step==s}}>{{s}} ({{n}})</option>{% endfor %}</select>
+<select class="fc" style="width:auto;margin:0" name="limit">{% for o in (100,500,1000,2000) %}<option value="{{o}}" {{'selected' if o==limit}}>حداکثر {{o}}</option>{% endfor %}</select><button class="btn p">🔍 فیلتر</button></form>
+<div class="card" style="padding:0;overflow:hidden"><div class="tw neat" data-live><table dir="ltr"><thead><tr><th>Time</th><th>User</th><th>Parcel</th><th>Step</th><th>Message</th></tr></thead><tbody>
+{% for l in logs %}<tr><td class="ltr mut">{{l.timestamp[:19]}}</td><td>{% if l.username %}<span class="bd i">{{l.username}}</span>{% else %}<span class="mut">—</span>{% endif %}</td>
+<td class="ltr mut">{{'#%s'%l.parcel_id if l.parcel_id else '—'}}</td><td><span class="bd {{BADGE.get(l.step,'m')}}">{{l.step}}</span></td><td dir="rtl">{{l.message|render_log_msg}}</td></tr>
+{% else %}<tr><td colspan="5" class="mut c">هیچ لاگی یافت نشد.</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

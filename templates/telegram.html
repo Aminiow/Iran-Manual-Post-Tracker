@@ -1,0 +1,3 @@
+{% extends "base" %}{% block content %}<div class="card auth"><h2>اتصال تلگرام</h2>{% if msg %}<div class="alert mb">{{msg}}</div>{% endif %}
+{% if not ready %}<div class="alert warn mb">نام کاربری ربات تنظیم نشده است.</div>{% endif %}{% if left %}<p class="mut">کد فعال: {{left}} ثانیه دیگر اعتبار دارد.</p>{% endif %}
+<form method="post" class="fm"><button class="btn p">باز کردن تلگرام و تأیید</button><button class="btn o" name="mail" value="1">ارسال لینک به ایمیل</button></form></div>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base" %}{% block content %}
+<div class="fb fw mb"><h5 style="margin:0">👥 کاربران</h5><a class="btn sm o" href="/admin">→ بازگشت</a></div>
+<div class="card"><form class="fl mb"><input class="fc" style="flex:1;min-width:200px;margin:0" name="q" value="{{q}}" placeholder="جستجو (نام، نام کاربری، ایمیل/تلفن)"><button class="btn p">🔍 جستجو</button></form>
+<div class="tw neat" data-live><table><thead><tr><th>کاربر</th><th>نقش</th><th>وضعیت</th><th>تاریخ ثبت</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td><b>{{u.full_name}}</b> <span class="mut ltr">@{{u.username}}</span><small>{{u.contact}}</small></td><td><span class="bd {{RC.get(u.role,'m')}}">{{u.role|capitalize}}</span></td>
+<td><span class="bd {{'s' if u.active else 'm'}}">{{'فعال' if u.active else 'غیرفعال'}}</span></td><td class="ltr mut">{{u.created_at[:16]}}</td><td><a class="btn sm o" href="/admin/users/{{u.id}}">مدیریت</a></td></tr>
+{% else %}<tr><td colspan="5" class="mut c">کاربری یافت نشد.</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base" %}{% block content %}{% from "m" import cap, sp, badges, days_list %}
+{% set ex = p.paused_reason == 'expired' %}{% set dl = p.delivered or p.paused_reason == 'delivered' %}{% set live = not ex and not dl %}
+<div class="fb fw mb"><div class="fl"><a class="btn sm o" href="/">→ بازگشت</a><b class="num">{{p.tracking_number}}</b>{{badges(p,dl,ex)}}</div>
+{% if not dl and not ex %}<button id="track" class="btn p">🔄 رهگیری الآن</button>{% endif %}
+{% if user and user.role == 'owner' and not dl and not ex %}<button id="ownerNow" class="btn w sm">⚡ رهگیری فوری</button>{% endif %}</div>
+{% if ex %}<div class="alert warn mb">⚠️ اطلاعات این مرسوله به دلیل گذشت بیش از شش ماه از سامانه پست قابل رهگیری نیست.</div>{% endif %}
+{% include "schedule_bar" %}
+<div class="row r84"><div>
+{% if live or last_logs %}<div class="card">{% if live %}<div id="banner" class="alert">آماده</div>{{sp(p.id)}}{{cap(p.id)}}{% endif %}
+<div id="logs" class="log {{'mt' if live}}" {{'hidden' if not last_logs}}>{% for l in last_logs %}<span class="line"><b>[{{l.timestamp[11:19]}}]</b> {{l.message}}</span>{% endfor %}</div></div>{% endif %}
+<div class="card {{'mt' if live or last_logs}}"><h6>📅 تاریخچه رویدادها <span class="mut">({{events|length}})</span></h6>
+{% if dl %}<div class="hero ok mb">{% if p.courier_img %}<img class="ph" src="/couriers/{{p.courier_img}}" alt="">{% else %}<div class="ph">👤</div>{% endif %}
+<div><div class="ttl">✓ مرسوله تحویل گیرنده شده است</div>{% if p.courier_name %}<div class="nm">نامه‌رسان: {{p.courier_name}}</div>{% endif %}<small>تحویل در {{(p.delivered_at or '—')[:16]|replace('T',' ')}}</small></div></div>{% endif %}
+{{days_list(days)}}</div></div>
+<div><div class="card"><h6>ℹ️ اطلاعات مرسوله</h6><div class="mut" style="line-height:2.1">آخرین بررسی: <b>{{p.last_checked or '—'}}</b><br>آخرین موفقیت: <b>{{p.last_success or '—'}}</b><br>وضعیت توقف: <b>{{p.paused_reason or 'خیر'}}</b></div>{% if p.last_error and p.last_error != p.paused_reason %}<div class="alert bad mt"><b>آخرین خطا:</b><br>{{p.last_error}}</div>{% endif %}</div>
+<div class="card mt"><h6>📊 تاریخچه بررسی‌ها</h6>{% for r in runs %}<div class="fb mut" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>{{r.started_at[:16]}}</span>{% if r.success %}<span class="bd s">+{{r.new_events}}</span>{% elif r.error and 'نامعتبر' in r.error %}<span class="bd d">نامعتبر</span>{% elif r.error and 'شش ماه' in r.error %}<span class="bd m">منقضی</span>{% else %}<span class="bd m">+0</span>{% endif %}</div>{% else %}<span class="mut">—</span>{% endfor %}</div>
+<form method="post" action="/parcel/{{p.id}}/delete" class="mt" data-confirm="حذف کامل مرسوله؟"><button class="btn d w100">🗑 حذف مرسوله</button></form></div></div>{% endblock %}
+{% block scripts %}<script>
+const P={{p.id}}, lg=$('#logs'), bn=$('#banner'), tb=$('#track');
+let seen=0, pt=0, HANDLED=false;
+function line(s){
+  if(!lg) return;
+  if(lg.hidden){lg.hidden=false; lg.innerHTML=''}
+  lg.insertAdjacentHTML('beforeend',
+    `<span class="line"><b>[${esc(s.t)}]</b> ${esc(s.msg)}</span>`);
+  lg.scrollTop=lg.scrollHeight;
+  if(bn){
+    bn.textContent=s.msg;
+    bn.className='alert'
+      +(s.step==='waiting_captcha'?' warn':'')
+      +(s.step==='submit'?' ok':'')
+      +(['error','expired','captcha_wrong','timeout'].includes(s.step)?' bad':'');
+  }
+  stepper(P,s.step);
+}
+function stopPolling(){ if(pt){clearInterval(pt); pt=0;} }
+function startPolling(){ if(!pt) pt=setInterval(poll,700); poll(); }
+async function poll(){
+  let d; try { d=await api('/api/status/'+P) } catch { return }
+  const steps=d.steps||[];
+  if(steps.length<seen) seen=0;
+  for(let i=seen;i<steps.length;i++) line(steps[i]);
+  seen=steps.length;
+  const last=steps[steps.length-1];
+  if(last){
+    if(last.step==='waiting_captcha' && last.data && last.data.orig){
+      showCap(P,last.data.orig,last.data.expires);
+    } else if(last.step!=='submit'){
+      hideCap(P);
+    }
+  }
+  if(d.done && !d.running) hideCap(P);
+  if(d.done && !d.running){
+    stopPolling();
+    hideCap(P);
+    if(tb){tb.disabled=false; tb.textContent='🔄 رهگیری مجدد'}
+    if(HANDLED) return;
+    HANDLED=true;
+    const TERMINAL=['delivered','out_for_delivery','expired','invalid','captcha_wrong','timeout','error'];
+    const term=steps.find(s=>TERMINAL.includes(s.step));
+    if(term && ['delivered','out_for_delivery'].includes(term.step)){
+      setTimeout(()=>location.reload(), 800);
+    } else if(term && bn){
+      const reason = (d.terminal_msg || d.last_error || term.msg || 'رهگیری ناموفق بود.');
+      const headline = term.step==='invalid' ? '⚠️ شماره مرسوله نامعتبر است'
+                     : term.step==='expired' ? '⚠️ اطلاعات مرسوله منقضی شده'
+                     : term.step==='captcha_wrong' ? '⚠️ کد امنیتی پذیرفته نشد'
+                     : term.step==='timeout' ? '⏱ مهلت کد امنیتی تمام شد'
+                     : '⚠️ رهگیری ناموفق';
+      bn.className='alert bad';
+      bn.innerHTML = '<b>' + headline + '</b><br>' + esc(reason)
+        + (d.last_error && d.last_error !== reason ? '<br><small class="mut">' + esc(d.last_error) + '</small>' : '');
+    }
+  }
+}
+if(tb){
+  tb.onclick=async ()=>{
+    HANDLED=false; seen=0; stopPolling();
+    if(lg){lg.innerHTML=''; lg.hidden=false}
+    hideCap(P);
+    if(bn){bn.textContent='در حال شروع رهگیری...'; bn.className='alert'}
+    tb.disabled=true; tb.innerHTML='<span class="spin"></span> در حال اجرا';
+    try { await post(`/api/parcels/${P}/track`); startPolling(); }
+    catch(e){
+      toast(e.message,'err');
+      tb.disabled=false; tb.textContent='🔄 رهگیری مجدد';
+      if(bn){bn.textContent=e.message; bn.className='alert bad'}
+    }
+  };
+}
+const ownerNowBtn=document.getElementById('ownerNow');
+if(ownerNowBtn){
+  ownerNowBtn.onclick=async ()=>{
+    ownerNowBtn.disabled=true; ownerNowBtn.textContent='…';
+    try{
+      const r=await post(`/api/parcels/${P}/track`);
+      toast(r.message||'رهگیری فوری آغاز شد','ok');
+      startPolling();
+    }catch(e){ toast(e.message,'err'); ownerNowBtn.disabled=false; ownerNowBtn.textContent='⚡ رهگیری فوری'; }
+  };
+}
+api('/api/status/'+P).then(d=>{
+  const last=(d.steps||[])[(d.steps||[]).length-1];
+  if(d.running){
+    if(lg){lg.innerHTML=''}
+    if(tb){tb.disabled=true; tb.innerHTML='<span class="spin"></span> در حال اجرا'}
+    startPolling();
+  }else{
+    seen=(d.steps||[]).length;
+    HANDLED=true;
+    if(last && last.step==='waiting_captcha' && last.data && last.data.orig){
+      showCap(P,last.data.orig,last.data.expires);
+    }
+    if(tb){tb.disabled=false; tb.textContent='🔄 رهگیری مجدد'}
+  }
+}).catch(()=>{});
+</script>{% endblock %}

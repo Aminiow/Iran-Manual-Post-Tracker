@@ -1,0 +1,6 @@
+{% extends "base" %}{% block content %}<div class="card auth"><h2>ورود مهمان</h2>
+{% if key %}<div class="alert warn mb">این کلید فقط همین یک بار نمایش داده می‌شود. آن را نگه دارید:<code class="ltr">{{key}}</code></div><a class="btn p w100" href="/">ادامه</a>{% endif %}
+{% if left %}<div class="alert mb">{{left}} تا حذف خودکار حساب مهمان. با <a href="/register">ثبت‌نام</a> اطلاعات شما منتقل می‌شود.</div>{% endif %}
+{% if error %}<div class="alert bad mb">{{error}}</div>{% endif %}
+{% if not user %}<form method="post" class="fm"><label>کلید مهمان<input class="fc ltr" name="key"></label><button class="btn p">ورود با کلید</button>
+<button class="btn o" name="new" value="1">ساخت حساب مهمان</button></form>{% endif %}</div>{% endblock %}

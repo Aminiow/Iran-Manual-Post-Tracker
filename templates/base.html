@@ -1,0 +1,13 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{title or 'رهگیری مرسولات پستی'}}</title>
+<script>document.documentElement.dataset.theme=localStorage['post-tracker-theme']||'auto'</script>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"><link rel="stylesheet" href="/static/app.css"><script src="/static/bidi.js" defer></script></head><body>
+<nav class="nav"><div class="wrap"><a class="brand" href="/"><span class="logo">📮</span><span>رهگیری مرسولات پستی<small>سامانه شخصی</small></span></a>
+<div class="fl"><span id="light" class="light off" title="وضعیت اتصال"></span><button class="btn t" id="theme" aria-label="تغییر حالت نمایش">🌓</button>
+{% if user %}<div class="um"><button type="button" id="umb"><span class="av">{{user.full_name[:1]|upper}}</span><span>{{user.full_name}}</span><span class="role {{user.role}}">{{user.role|capitalize}}</span> ▾</button>
+<div class="dd"><a href="/account">👤 مدیریت حساب</a>{% if user.role in ('owner','admin') %}<a href="/admin">⚙️ پنل مدیریت</a>{% endif %}{% if user.role=="owner" %}<a href="/admin/proxies">🤖 ربات و پروکسی</a><a href="/admin/settings">🛠 تنظیمات و لاگ</a>{% endif %}<a href="/notifications">🔔 مدیریت اعلان‌ها</a>{% if user.role=='guest' %}<a href="/guest">⏳ زمان مهمان</a>{% endif %}
+{% if user.role=='owner' %}<button type="button" id="ownerNowAll">⚡ رهگیری فوری</button>{% endif %}<a href="/docs">📘 مستندات API</a><hr><form method="post" action="/logout" data-confirm="خارج می‌شوید؟"><button>🚪 خروج</button></form></div></div>
+{% else %}<a class="btn sm l" href="/login">ورود</a><a class="btn sm p" href="/register">ثبت‌نام</a>{% endif %}</div></div></nav>
+<main class="wrap">{% block content %}{% endblock %}</main>
+<footer class="foot">سامانه شخصی رهگیری مرسولات — v{{v}} — ساخته‌شده با ❤️ در Termux</footer><div class="toasts" id="toasts"></div>
+<script src="/static/ui.js"></script><script src="/static/app.js"></script>{% block scripts %}{% endblock %}</body></html>

@@ -1,0 +1,16 @@
+{% extends "base" %}{% block content %}{% from "m" import field %}
+<form method="post" class="card auth fm" id="reg"><h2>📝 ثبت‌نام</h2>{% if error %}<div class="alert bad">{{error}}</div>{% endif %}
+<div>{{field('نام کاربری (انگلیسی، ۳ تا ۳۲ کاراکتر)','username','','ltr','text','id=uname required minlength=3 maxlength=32 pattern=[A-Za-z0-9_]+ autocomplete=username')}}<div class="us" id="us"></div></div>
+{{field('نام و نام خانوادگی','full_name','','','text','required maxlength=100')}}
+<div>{{field('ایمیل یا شماره تلفن','contact','','ltr','text','required maxlength=120')}}<small>فقط برای تماس؛ در ورود استفاده نمی‌شود.</small></div>
+{{field('رمز عبور (حداقل ۸ کاراکتر)','password','','','password','required minlength=8 autocomplete=new-password')}}
+{{field('تکرار رمز عبور','password2','','','password','required minlength=8 autocomplete=new-password')}}
+<img src="/captcha.svg" alt="کد" width="200" height="60"><label>کد تصویر<input class="fc ltr" name="captcha" autocomplete="off" required></label><button class="btn p w100" id="rb">ساخت حساب</button><div class="alt">حساب دارید؟ <a href="/login">وارد شوید</a></div></form>{% endblock %}
+{% block scripts %}<script>
+let tm;const us=$('#us');
+$('#uname').oninput=e=>{const v=e.target.value.trim();clearTimeout(tm);if(v.length<3){us.textContent='';return}
+us.textContent='در حال بررسی...';us.className='us';
+tm=setTimeout(async()=>{try{const r=await api('/api/username-available?u='+encodeURIComponent(v));
+us.textContent=r.available?'✓ این نام کاربری آزاد است':'✗ این نام کاربری قبلاً گرفته شده';us.className='us '+(r.available?'ok':'no')}catch{us.textContent=''}},350)};
+$('#reg').onsubmit=e=>{const f=e.target;if(f.password.value!=f.password2.value){e.preventDefault();return toast('رمزها یکسان نیستند','err')}$('#rb').disabled=1};
+</script>{% endblock %}

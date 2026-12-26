@@ -1,0 +1,2 @@
+{% extends "base" %}{% block content %}<div class="card"><h5>APIهای جدید</h5><p class="mut">هدر: <code>Authorization: Bearer KEY</code></p>
+{% for m,p,d in docs %}<p><span class="bd i">{{m}}</span> <code class="ltr">{{p}}</code> {{d}}</p>{% endfor %}</div>{% endblock %}

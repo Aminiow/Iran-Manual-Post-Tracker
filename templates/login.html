@@ -1,0 +1,10 @@
+{% extends "base" %}{% block content %}{% from "m" import field %}
+<form method="post" class="card auth fm"><h2>🔐 ورود</h2>
+{% if reset_ok %}<div class="alert ok">رمز با موفقیت تغییر کرد. اکنون وارد شوید.</div>{% endif %}
+{% if reset_info %}<div class="alert ok">{{reset_info}}<br><a href="{{reset_link}}" class="ltr" style="display:block;word-break:break-all">{{reset_link}}</a></div>{% endif %}
+{% if reset %}<input type="hidden" name="reset" value="1">{% endif %}
+{% if error %}<div class="alert bad">{{error}}</div>{% endif %}
+{{field('نام کاربری، ایمیل یا تلفن','username','','ltr','text','required autofocus autocomplete=username')}}
+{{field('رمز عبور','password','','','password','required autocomplete=current-password')}}
+<img src="/captcha.svg" alt="کد" width="200" height="60"><label>کد تصویر<input class="fc ltr" name="captcha" autocomplete="off" required></label><button class="btn p w100">ورود به حساب</button>
+<div class="alt"><a href="/forgot">رمز عبور را فراموش کردم</a> · حساب ندارید؟ <a href="/register">ثبت‌نام کنید</a></div></form>{% endblock %}

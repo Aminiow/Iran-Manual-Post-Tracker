@@ -1,0 +1,11 @@
+{% extends "base" %}{% block content %}
+<div class="fb fw mb"><h5 style="margin:0">📘 مستندات API</h5><a class="btn sm o" href="/account">🔑 دریافت کلید API</a></div>
+<div class="card mb"><h6>شروع کار</h6>
+<p class="mut">آدرس پایه: <code>{{base}}</code> — همه پاسخ‌ها JSON هستند. هر درخواست باید با کلید API شخصی شما احراز هویت شود؛ کلید را از صفحه حساب کاربری بسازید (فقط یک‌بار نمایش داده می‌شود). مرورگرِ واردشده بدون کلید هم کار می‌کند.</p>
+<pre class="code">Authorization: Bearer YOUR_API_KEY</pre>
+<p class="mut">خطاها همیشه به شکل <code>{"ok": false, "error": "پیام"}</code> و با کد وضعیت ۴۰۰ / ۴۰۱ / ۴۰۴ / ۴۰۹ برمی‌گردند. هر کاربر فقط به مرسولات خودش دسترسی دارد. مراحل رهگیری (step): <code>start loading captcha waiting_captcha submit loaded delivered out_for_delivery expired timeout captcha_wrong error end</code></p></div>
+<div class="card mb"><h6>مراحل کامل یک رهگیری</h6><ol class="mut" style="padding-inline-start:20px;margin:0">
+{% for t,c in flow %}<li style="margin-bottom:12px">{{t}}{% if c %}<pre class="code">{{c}}</pre>{% endif %}</li>{% endfor %}</ol></div>
+{% for e in eps %}<div class="card mb"><div class="fl"><span class="bd {{'i' if e.m=='GET' else 's' if e.m=='POST' else 'd'}}">{{e.m}}</span><code class="ltr">{{e.p}}</code></div>
+<p>{{e.d}}</p>{% if e.body %}<small>بدنهٔ درخواست (JSON)</small><pre class="code">{{e.body}}</pre>{% endif %}
+<small>نمونهٔ پاسخ</small><pre class="code">{{e.resp}}</pre>{% if e.n %}<small>{{e.n}}</small>{% endif %}<small>نمونهٔ curl</small><pre class="code">{{e.curl}}</pre></div>{% endfor %}{% endblock %}
