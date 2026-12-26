@@ -3,6 +3,9 @@
 ## 4.5.0
 - STORE_DATA_INSIDE chooses where data is kept
 - requirements.txt: added the mandatory `sqlcipher3` binding (imported by the DB driver but previously missing) and removed a duplicate `telethon` entry
+- Removed the one-off `fix.sh` Termux bidi patch script
+- README: rewritten to be GitHub-friendly and bilingual (English + Persian), documenting every part (app, core/, modules/, bot/, templates/, static/, tests/) with a full project-structure table
+- Docs now target a normal Linux server (apt + venv + systemd + nginx) instead of Termux
 
 ## 4.4.0
 - All files stay in the project folder; fixed 429 self-ban and sign-out on restart

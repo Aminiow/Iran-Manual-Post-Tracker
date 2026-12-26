@@ -21,16 +21,16 @@ Without SMTP_HOST, emails are printed in the console.
 app.py (setup), core/ (original features, one shared namespace), modules/ (new features), templates/, static/, tests/
 
 ## Before going public
-Use HTTPS, configure ProxyFix behind a proxy, and back up the database. Bot tokens are stored unencrypted. Run `python check_services.py you@example.com` to try email and Telegram.
+Use HTTPS, configure ProxyFix behind a proxy, and back up the database. Run `python check_services.py you@example.com` to try email and Telegram.
 
 ## Proxy and tokens (set when ready)
 - PROXY_URL=socks5://user:pass@host:port (or http://) is used for email and the site's Telegram messages. Iran Post requests don't use it.
 - Bot tokens are encrypted with TOKEN_KEY or the generated secret.key. Back up that file with the database.
-- On Termux, if pip cannot build cryptography: `pkg install python-cryptography`.
+- On a Linux server, install build tools first: `sudo apt install build-essential libsqlcipher-dev`. If `pip` cannot build `cryptography` / `sqlcipher3` from source, use the prebuilt wheels (`pip install cryptography sqlcipher3-binary`).
 
-## Database password (optional)
-    pkg install sqlcipher
-    pip install sqlcipher3
+## Encrypting an existing database
+    sudo apt install libsqlcipher0 libsqlcipher-dev
+    pip install sqlcipher3   # or, if the build fails: pip install sqlcipher3-binary
     export DB_PASSWORD="a long password"
     python encrypt_db.py tracker.db tracker.enc.db
 Back up first, then rename tracker.enc.db to tracker.db (remove old tracker.db-wal and -shm with the app stopped). Set DB_PASSWORD each time you start. A lost password cannot be recovered. Logs and captcha files are not encrypted.
